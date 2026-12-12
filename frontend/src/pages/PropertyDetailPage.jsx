@@ -38,7 +38,7 @@ function getOpenHouseRemarks(allData) {
   try {
     let parsed = allData;
 
-    // Handle a JSON string, an already-parsed object, or a double-encoded string.
+      // This data might be JSON text, an object, or JSON text inside JSON text.
     for (let attempt = 0; attempt < 2 && typeof parsed === 'string'; attempt += 1) {
       parsed = JSON.parse(parsed);
     }
@@ -49,7 +49,7 @@ function getOpenHouseRemarks(allData) {
 
     const text = String(remarks).trim();
     return text || null;
-  } catch (error) {
+  } catch {
     return null;
   }
 }
@@ -82,8 +82,8 @@ function formatDetailValue(value) {
       if (Array.isArray(parsed)) {
         return parsed.map(humanizeDetailValue).join(', ');
       }
-    } catch (error) {
-      // The value is a normal string rather than JSON.
+    } catch {
+        // If JSON.parse fails, this is just a regular text value.
     }
 
     return value
