@@ -2,10 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import usePropertyPhotos from '../hooks/usePropertyPhotos';
 
 export default function PropertyImageGallery({ images }) {
-  const [selectedIndex, setSelectedIndex] = useState(0);
+  const [selectedPhoto, setSelectedPhoto] = useState(null);
   const [lightboxOpen, setLightboxOpen] = useState(false);
-  const [imageError, setImageError] = useState(false);
-  const parsedImages = usePropertyPhotos(images);
+  const [failedImages, setFailedImages] = useState([]);
+  const photos = usePropertyPhotos(images);
+  const parsedImages = photos.filter((image) => !failedImages.includes(image));
+  // Keep the selected photo when a broken thumbnail disappears before it.
+  const selectedIndex = Math.max(0, parsedImages.indexOf(selectedPhoto));
   const lightboxRef = useRef(null);
 
   useEffect(() => {
@@ -19,8 +22,11 @@ export default function PropertyImageGallery({ images }) {
   }
 
   function changeImage(newIndex) {
-    setSelectedIndex(newIndex);
-    setImageError(false);
+    setSelectedPhoto(parsedImages[newIndex]);
+  }
+
+  function hideFailedImage(image) {
+    setFailedImages((current) => current.includes(image) ? current : [...current, image]);
   }
 
   function handleLightboxKeyDown(event) {
@@ -46,16 +52,13 @@ export default function PropertyImageGallery({ images }) {
           onClick={() => setLightboxOpen(true)}
           aria-label="Open enlarged property image"
         >
-          {!imageError ? (
-            <img
-              className="gallery-main-image"
-              src={selectedImage}
-              alt={`Property view ${selectedIndex + 1}`}
-              onError={() => setImageError(true)}
-            />
-          ) : (
-            <div className="gallery-placeholder">Image unavailable</div>
-          )}
+          <img
+            key={selectedImage}
+            className="gallery-main-image"
+            src={selectedImage}
+            alt={`Property view ${selectedIndex + 1}`}
+            onError={() => hideFailedImage(selectedImage)}
+          />
         </button>
 
         {parsedImages.length > 1 && (
@@ -104,7 +107,7 @@ export default function PropertyImageGallery({ images }) {
               aria-label={`Show property view ${imageIndex + 1}`}
               aria-pressed={imageIndex === selectedIndex}
             >
-              <img src={image} alt="" />
+              <img src={image} alt="" onError={() => hideFailedImage(image)} />
             </button>
           ))}
         </div>
@@ -162,8 +165,10 @@ export default function PropertyImageGallery({ images }) {
           )}
 
           <img
+            key={selectedImage}
             src={selectedImage}
             alt={`Enlarged property view ${selectedIndex + 1}`}
+            onError={() => hideFailedImage(selectedImage)}
             onClick={(event) => event.stopPropagation()}
           />
         </div>
